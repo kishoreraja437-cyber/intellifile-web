@@ -26,6 +26,12 @@ const RecentFilesPage = lazy(() =>
 const MyFilesPage = lazy(() =>
   import('../pages/workspace/MyFilesPage').then((m) => ({ default: m.MyFilesPage }))
 );
+const IntelliSpacePage = lazy(() =>
+  import('../pages/workspace/IntelliSpacePage').then((m) => ({ default: m.IntelliSpacePage }))
+);
+const AiInsightsPage = lazy(() =>
+  import('../pages/workspace/AiInsightsPage').then((m) => ({ default: m.AiInsightsPage }))
+);
 const FileDetailsPage = lazy(() =>
   import('../pages/workspace/FileDetailsPage').then((m) => ({ default: m.FileDetailsPage }))
 );
@@ -124,6 +130,8 @@ export function AppRoutes() {
             <Route path={ROUTES.AI} element={<AiAssistantPage />} />
             <Route path={ROUTES.AI_HISTORY} element={<AiChatHistoryPage />} />
             <Route path={ROUTES.FILES} element={<MyFilesPage />} />
+            <Route path={ROUTES.INTELLISPACE} element={<IntelliSpacePage />} />
+            <Route path={ROUTES.INTELLISPACE_INSIGHTS} element={<AiInsightsPage />} />
             <Route path={ROUTES.FILE_DETAILS} element={<FileDetailsPage />} />
             <Route path={ROUTES.VIEWER} element={<DocumentViewerPage />} />
             <Route path={ROUTES.SAVED} element={<SavedPage />} />

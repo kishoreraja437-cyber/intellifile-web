@@ -4,6 +4,7 @@ import {
   Bookmark,
   Clock,
   CopyCheck,
+  Database,
   FileArchive,
   FolderKanban,
   HardDrive,
@@ -34,6 +35,8 @@ export const ROUTES = {
   AI: '/ai',
   AI_HISTORY: '/ai/history',
   FILES: '/files',
+  INTELLISPACE: '/intellispace',
+  INTELLISPACE_INSIGHTS: '/intellispace/insights/:id',
   FILE_DETAILS: '/files/:id',
   VIEWER: '/viewer/:id',
   SAVED: '/saved',
@@ -61,6 +64,7 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
 ];
 
 export const TOOL_NAV_ITEMS: NavItem[] = [
+  { id: 'intellispace', label: 'IntelliSpace Vault', path: ROUTES.INTELLISPACE, icon: Database },
   { id: 'recent', label: 'Recent Files', path: ROUTES.RECENT, icon: Clock },
   { id: 'reminders', label: 'Smart Reminders', path: ROUTES.REMINDERS, icon: Bell },
   { id: 'duplicates', label: 'Duplicate Detective', path: ROUTES.DUPLICATES, icon: CopyCheck },

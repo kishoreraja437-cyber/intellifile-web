@@ -134,7 +134,11 @@ export function ContactSupportPage() {
   };
 
   return (
-    <MainLayout pageTitle="Contact Support" pageSubtitle="Submit a support ticket">
+    <MainLayout
+      pageTitle="Contact Support"
+      pageSubtitle="Submit a support ticket"
+      backTo={{ label: 'Back to Help Center', to: ROUTES.SUPPORT }}
+    >
       <Card padding="lg" className="max-w-xl">
         {ticketId ? (
           <div className="py-6 text-center space-y-4">
@@ -230,7 +234,11 @@ export function FeedbackPage() {
   };
 
   return (
-    <MainLayout pageTitle="Send Feedback" pageSubtitle="Help shape IntelliFile Web">
+    <MainLayout
+      pageTitle="Send Feedback"
+      pageSubtitle="Help shape IntelliFile Web"
+      backTo={{ label: 'Back to Help Center', to: ROUTES.SUPPORT }}
+    >
       <Card padding="lg" className="max-w-xl">
         {sent ? (
           <div className="py-6 text-center space-y-4">
@@ -317,7 +325,11 @@ export function FeedbackPage() {
 
 export function AboutPage() {
   return (
-    <MainLayout pageTitle="About IntelliFile" pageSubtitle="Platform details and architecture">
+    <MainLayout
+      pageTitle="About IntelliFile"
+      pageSubtitle="Platform details and architecture"
+      backTo={{ label: 'Back to Profile', to: ROUTES.PROFILE }}
+    >
       <Card padding="lg" className="max-w-2xl space-y-5">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-[var(--container)]/75 border border-[var(--border)] flex items-center justify-center p-2">

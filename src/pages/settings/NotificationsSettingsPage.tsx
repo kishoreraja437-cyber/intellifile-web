@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Bell, Moon, Save } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Bell, BellRing, CheckCircle2, Moon, ShieldAlert } from 'lucide-react';
 import { MainLayout } from '../../layouts/MainLayout';
-import { Button, Card, SectionHeader, Skeleton } from '../../components/ui';
+import { Badge, Button, Card, PriorityBadge, SectionHeader, Skeleton } from '../../components/ui';
 import { authService } from '../../services/authService';
+import { documentService } from '../../services/documentService';
 import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
-import type { UserSettingsDto } from '../../types';
+import type { DocumentDto, ReminderItemDto, UserSettingsDto } from '../../types';
 
 interface ToggleRowProps {
   title: string;
@@ -40,12 +42,20 @@ function ToggleRow({ title, description, checked, onChange }: ToggleRowProps) {
   );
 }
 
+/**
+ * Notification preferences synced with MySQL user_settings (auto-save on toggle matching Android),
+ * browser Notification API integration, and active workspace alert feed.
+ */
 export function NotificationsSettingsPage() {
   const { user } = useAuthStore();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [highDocs, setHighDocs] = useState<DocumentDto[]>([]);
+  const [browserPermission, setBrowserPermission] = useState<string>(() =>
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  );
   const [settings, setSettings] = useState<UserSettingsDto>({
     theme_mode: 'SYSTEM',
     important_alerts: true,
@@ -57,10 +67,14 @@ export function NotificationsSettingsPage() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    authService
-      .getSettings(user.id)
-      .then((res) => {
-        if (active) setSettings(res);
+    Promise.all([
+      authService.getSettings(user.id),
+      documentService.listDocuments({ priority: 'IMPORTANT' }).catch(() => [] as DocumentDto[]),
+    ])
+      .then(([res, docs]) => {
+        if (!active) return;
+        setSettings(res);
+        setHighDocs(docs.slice(0, 5));
       })
       .catch((err) => {
         if (active) {
@@ -79,23 +93,36 @@ export function NotificationsSettingsPage() {
     };
   }, [user, showToast]);
 
-  const handleSave = async () => {
+  const upcomingReminders = useMemo<ReminderItemDto[]>(() => {
+    if (!user) return [];
+    try {
+      const raw = localStorage.getItem(`intellifile_reminders_${user.id}`);
+      const list = raw ? (JSON.parse(raw) as ReminderItemDto[]) : [];
+      return list.filter((r) => !r.completed).slice(0, 4);
+    } catch {
+      return [];
+    }
+  }, [user]);
+
+  const handleToggleChange = async (patch: Partial<UserSettingsDto>) => {
     if (!user) return;
+    const next = { ...settings, ...patch };
+    setSettings(next);
     setSaving(true);
     try {
       const updated = await authService.updateSettings({
         user_id: user.id,
-        important_alerts: settings.important_alerts,
-        deadline_reminders: settings.deadline_reminders,
-        new_doc_alerts: settings.new_doc_alerts,
-        quiet_hours: settings.quiet_hours,
+        important_alerts: next.important_alerts,
+        deadline_reminders: next.deadline_reminders,
+        new_doc_alerts: next.new_doc_alerts,
+        quiet_hours: next.quiet_hours,
       });
       setSettings(updated);
-      showToast({ title: 'Notification preferences saved', variant: 'success' });
+      showToast({ title: 'Notification preference updated', variant: 'success', durationMs: 2200 });
     } catch (err) {
       showToast({
-        title: 'Save failed',
-        description: err instanceof Error ? err.message : 'Try again.',
+        title: 'Failed to sync preference',
+        description: err instanceof Error ? err.message : undefined,
         variant: 'danger',
       });
     } finally {
@@ -103,72 +130,173 @@ export function NotificationsSettingsPage() {
     }
   };
 
+  const requestBrowserNotifications = async () => {
+    if (typeof Notification === 'undefined') {
+      showToast({ title: 'Browser notifications unsupported', variant: 'warning' });
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    setBrowserPermission(perm);
+    if (perm === 'granted') {
+      new Notification('IntelliFile Alerts Enabled', {
+        body: 'You will receive browser alerts for deadlines and High priority updates.',
+        icon: '/assets/mainlogo.png',
+      });
+      showToast({ title: 'Browser alerts enabled', variant: 'success' });
+    } else {
+      showToast({
+        title: 'Browser notification permission denied',
+        description: 'Allow notifications in browser site settings if needed later.',
+        variant: 'warning',
+      });
+    }
+  };
+
   return (
     <MainLayout
-      pageTitle="Notification Preferences"
-      pageSubtitle="Control High priority alerts, deadline reminders, and quiet hours"
+      pageTitle="Notifications & Alert Preferences"
+      pageSubtitle="Auto-saved alert channels, browser desktop notifications, and active workspace alerts"
+      backTo={{ label: 'Back to Profile', to: '/profile' }}
     >
-      <Card padding="lg" className="max-w-2xl space-y-5">
-        <SectionHeader
-          title="Alert Channels"
-          description="Synced directly with your IntelliFile user settings."
-          action={
-            <Button
-              size="sm"
-              loading={saving}
-              disabled={loading}
-              onClick={handleSave}
-              leftIcon={<Save className="w-4 h-4" />}
-            >
-              Save Preferences
-            </Button>
-          }
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <Card padding="lg" className="lg:col-span-7 space-y-5">
+          <SectionHeader
+            title="Alert Channels"
+            description="Changes sync automatically with your MySQL user settings."
+            action={
+              <Badge variant={saving ? 'warning' : 'success'}>
+                {saving ? 'Syncing...' : 'Synced'}
+              </Badge>
+            }
+          />
 
-        {loading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--border)]">
-            <ToggleRow
-              title="High Priority Alerts"
-              description="Highlight documents flagged as High priority across your workspace."
-              checked={settings.important_alerts}
-              onChange={(v) => setSettings((s) => ({ ...s, important_alerts: v }))}
-            />
-            <ToggleRow
-              title="Deadline & Smart Reminders"
-              description="Notify when AI-detected or manual document deadlines are approaching."
-              checked={settings.deadline_reminders}
-              onChange={(v) => setSettings((s) => ({ ...s, deadline_reminders: v }))}
-            />
-            <ToggleRow
-              title="New Document Alerts"
-              description="Show alerts when new files finish indexing and AI summary generation."
-              checked={settings.new_doc_alerts}
-              onChange={(v) => setSettings((s) => ({ ...s, new_doc_alerts: v }))}
-            />
-            <div className="pt-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-              <Moon className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>Quiet Schedule</span>
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
             </div>
-            <ToggleRow
-              title="Quiet Hours"
-              description="Silence non-urgent workspace alerts during scheduled quiet hours."
-              checked={settings.quiet_hours}
-              onChange={(v) => setSettings((s) => ({ ...s, quiet_hours: v }))}
-            />
-          </div>
-        )}
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              <ToggleRow
+                title="High Priority Alerts"
+                description="Highlight documents flagged as High priority across your workspace."
+                checked={settings.important_alerts}
+                onChange={(v) => void handleToggleChange({ important_alerts: v })}
+              />
+              <ToggleRow
+                title="Deadline & Smart Reminders"
+                description="Notify when AI-detected or manual document deadlines are approaching."
+                checked={settings.deadline_reminders}
+                onChange={(v) => void handleToggleChange({ deadline_reminders: v })}
+              />
+              <ToggleRow
+                title="New Document Alerts"
+                description="Show alerts when new files finish indexing and AI summary generation."
+                checked={settings.new_doc_alerts}
+                onChange={(v) => void handleToggleChange({ new_doc_alerts: v })}
+              />
+              <div className="pt-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <Moon className="w-3.5 h-3.5 text-[var(--primary)]" />
+                <span>Quiet Schedule</span>
+              </div>
+              <ToggleRow
+                title="Quiet Hours"
+                description="Silence non-urgent workspace alerts during scheduled quiet hours."
+                checked={settings.quiet_hours}
+                onChange={(v) => void handleToggleChange({ quiet_hours: v })}
+              />
+            </div>
+          )}
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
-          <Bell className="w-4 h-4 text-[var(--primary)] shrink-0" />
-          <span>Settings persist in MySQL `user_settings` and sync with the Android app.</span>
-        </div>
-      </Card>
+          {/* Browser Desktop Notifications */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <BellRing className="w-5 h-5 text-[var(--primary-dark)] shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-[var(--text)]">Browser Desktop Alerts</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Status: {browserPermission === 'granted' ? 'Granted' : browserPermission}
+                </p>
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" onClick={requestBrowserNotifications}>
+              {browserPermission === 'granted' ? 'Send Test Alert' : 'Enable Browser Alerts'}
+            </Button>
+          </div>
+        </Card>
+
+        {/* Active Alerts Feed */}
+        <Card padding="lg" className="lg:col-span-5 space-y-4">
+          <SectionHeader
+            title="Active Workspace Alerts"
+            description="High priority documents & pending deadline alerts."
+          />
+
+          {settings.quiet_hours && (
+            <div className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3.5 py-2.5 text-xs text-[var(--warning)] flex items-center gap-2">
+              <Moon className="w-4 h-4 shrink-0" />
+              <span>Quiet Hours mode is currently ON.</span>
+            </div>
+          )}
+
+          {settings.important_alerts && highDocs.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 text-[#E11D48]" />
+                High Priority Documents
+              </p>
+              <div className="space-y-2">
+                {highDocs.map((doc) => (
+                  <Link
+                    key={doc.id}
+                    to={`/files/${doc.id}`}
+                    className="block rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 hover:border-[var(--primary)] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--text)] truncate">
+                        {doc.title}
+                      </span>
+                      <PriorityBadge priority="IMPORTANT" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {settings.deadline_reminders && (
+            <div className="space-y-2 pt-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                <Bell className="w-3.5 h-3.5 text-[var(--primary)]" />
+                Upcoming Deadlines
+              </p>
+              {upcomingReminders.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">No pending deadline reminders.</p>
+              ) : (
+                <div className="space-y-2">
+                  {upcomingReminders.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[var(--text)] truncate">
+                          {r.title}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {new Date(r.dueDate).toLocaleString()}
+                        </p>
+                      </div>
+                      <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      </div>
     </MainLayout>
   );
 }

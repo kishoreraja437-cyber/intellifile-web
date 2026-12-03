@@ -261,12 +261,12 @@ export function DuplicateFilesPage() {
     >
       <div className="space-y-6">
         {/* Clean White Dusky Aqua Detective Hero Card */}
-        <div className="rounded-2xl border border-[#55A9AF] bg-white dark:bg-[var(--surface)] p-6 shadow-[0_8px_24px_rgba(85,169,175,0.14)]">
+        <div className="rounded-2xl border border-[#55A9AF] bg-[var(--surface)] p-6 shadow-[0_8px_24px_rgba(85,169,175,0.14)]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
               {/* Custom Aqua & Cyan Document + Magnifying Glass Illustration */}
-              <div className="w-14 h-14 rounded-2xl bg-[#EFF8F8] border border-[#55A9AF]/35 flex items-center justify-center shrink-0">
-                <FileSearch className="w-7 h-7 text-[#55A9AF]" />
+              <div className="w-14 h-14 rounded-2xl bg-[var(--container)]/75 border border-[var(--border-strong)] text-[var(--primary-dark)] flex items-center justify-center shrink-0">
+                <FileSearch className="w-7 h-7" />
               </div>
 
               <div className="space-y-1.5">

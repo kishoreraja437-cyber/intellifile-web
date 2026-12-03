@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, FileText, RefreshCw, Sparkles } from 'lucide-react';
 import { MainLayout } from '../../layouts/MainLayout';
-import { Button, Card, Tabs } from '../../components/ui';
+import { Button, Card, Skeleton, Tabs } from '../../components/ui';
 import { documentService } from '../../services/documentService';
 import { useToast } from '../../store/ToastContext';
 import type { DocumentDetailDto } from '../../types';
@@ -136,8 +136,10 @@ export function DocumentViewerPage() {
         </div>
 
         {loading ? (
-          <Card padding="lg" className="h-[68vh] flex items-center justify-center text-sm text-[var(--text-muted)]">
-            Loading document metadata...
+          <Card padding="lg" className="space-y-4 h-[68vh]">
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-[52vh] w-full rounded-xl" />
           </Card>
         ) : converting ? (
           <Card padding="lg" className="h-[68vh] flex flex-col items-center justify-center gap-3 text-center">

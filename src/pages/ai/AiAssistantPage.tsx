@@ -1,28 +1,35 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   Copy,
   FileText,
   History,
   MessageSquarePlus,
+  RefreshCw,
   Search,
   Send,
   Sparkles,
 } from 'lucide-react';
 import { MainLayout } from '../../layouts/MainLayout';
+import { AiMessageContent } from '../../components/ai/AiMessageContent';
 import {
   Badge,
   Button,
   Card,
   EmptyState,
   FileFormatBadge,
+  Modal,
   PriorityBadge,
+  Select,
+  Skeleton,
   Tabs,
   TextInput,
 } from '../../components/ui';
 import { aiService } from '../../services/aiService';
+import { documentService } from '../../services/documentService';
 import { useToast } from '../../store/ToastContext';
-import type { AiConversationDto, AiMessageDto, DocumentDto } from '../../types';
+import type { AiConversationDto, AiMessageDto, DocumentDto, DocumentInsightDto } from '../../types';
 import { ROUTES } from '../../utilities/navigation';
 
 const QUICK_PROMPTS = [
@@ -46,11 +53,21 @@ export function AiAssistantPage() {
   const [promptInput, setPromptInput] = useState(initialPromptParam);
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [chatError, setChatError] = useState<{ message: string; prompt: string } | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<'AUTO' | 'ANALYSIS' | 'SEARCH' | 'GENERAL'>('AUTO');
 
   // Smart search panel state
   const [docSearchQuery, setDocSearchQuery] = useState('');
   const [docSearchResults, setDocSearchResults] = useState<DocumentDto[]>([]);
   const [searchingDocs, setSearchingDocs] = useState(false);
+
+  // Direct Document Summarizer modal
+  const [sumModalOpen, setSumModalOpen] = useState(false);
+  const [libraryDocs, setLibraryDocs] = useState<DocumentDto[]>([]);
+  const [selectedDocId, setSelectedDocId] = useState('');
+  const [summarizing, setSummarizing] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const [summaryResult, setSummaryResult] = useState<DocumentInsightDto | null>(null);
 
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -107,17 +124,20 @@ export function AiAssistantPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending]);
 
-  const sendPrompt = async (text: string) => {
+  const sendPrompt = async (text: string, skipOptimisticUser = false) => {
     const clean = text.trim();
     if (!clean || sending) return;
 
-    const optimisticUser: AiMessageDto = {
-      id: Date.now(),
-      sender: 'USER',
-      text: clean,
-      time: 'Now',
-    };
-    setMessages((prev) => [...prev, optimisticUser]);
+    setChatError(null);
+    if (!skipOptimisticUser) {
+      const optimisticUser: AiMessageDto = {
+        id: Date.now(),
+        sender: 'USER',
+        text: clean,
+        time: 'Now',
+      };
+      setMessages((prev) => [...prev, optimisticUser]);
+    }
     setPromptInput('');
     setSending(true);
 
@@ -125,14 +145,17 @@ export function AiAssistantPage() {
       const res = await aiService.sendChat({
         prompt: clean,
         conversation_id: activeConvId || undefined,
+        category: selectedCategory === 'AUTO' ? undefined : selectedCategory,
       });
       setActiveConvId(res.conversation_id);
       setMessages((prev) => [...prev, res.message]);
       void loadHistory();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to reach AI Assistant.';
+      setChatError({ message: msg, prompt: clean });
       showToast({
         title: 'AI request failed',
-        description: err instanceof Error ? err.message : undefined,
+        description: msg,
         variant: 'danger',
       });
     } finally {
@@ -278,14 +301,45 @@ export function AiAssistantPage() {
                 </p>
               </div>
             </div>
-            {activeConvId > 0 && <Badge variant="aqua">Thread #{activeConvId}</Badge>}
+            <div className="flex items-center gap-2">
+              {activeConvId > 0 && <Badge variant="aqua">Thread #{activeConvId}</Badge>}
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<FileText className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  setSumModalOpen(true);
+                  setSummaryResult(null);
+                  documentService
+                    .listDocuments({ sort: 'recent' })
+                    .then((docs) => {
+                      setLibraryDocs(docs);
+                      if (docs[0] && !selectedDocId) setSelectedDocId(String(docs[0].id));
+                    })
+                    .catch(() => {});
+                }}
+              >
+                Summarize Doc
+              </Button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {loadingMessages ? (
-              <p className="text-center text-sm text-[var(--text-muted)] py-10">
-                Loading messages...
-              </p>
+              <div className="space-y-4 py-2">
+                <div className="flex justify-end">
+                  <Skeleton className="h-10 w-56 rounded-2xl" />
+                </div>
+                <div className="flex justify-start">
+                  <Skeleton className="h-24 w-3/4 rounded-2xl" />
+                </div>
+                <div className="flex justify-end">
+                  <Skeleton className="h-10 w-44 rounded-2xl" />
+                </div>
+                <div className="flex justify-start">
+                  <Skeleton className="h-16 w-2/3 rounded-2xl" />
+                </div>
+              </div>
             ) : messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-5 py-6">
                 <EmptyState
@@ -315,13 +369,13 @@ export function AiAssistantPage() {
                     className={`flex flex-col gap-2 ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                         isUser
                           ? 'bg-[var(--primary)] text-[var(--primary-contrast)]'
                           : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text)]'
                       }`}
                     >
-                      {msg.text}
+                      <AiMessageContent text={msg.text} />
                     </div>
                     {!isUser && (
                       <button
@@ -354,9 +408,12 @@ export function AiAssistantPage() {
                               <p className="text-xs font-semibold text-[var(--text)] truncate">
                                 {file.title}
                               </p>
-                              <p className="text-[11px] text-[var(--text-muted)]">
-                                {file.size || 'Document'}
-                              </p>
+                              <div className="mt-0.5 flex items-center gap-1.5">
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  {file.size || 'Document'}
+                                </span>
+                                {file.priority && <PriorityBadge priority={file.priority} />}
+                              </div>
                             </div>
                           </Link>
                         ))}
@@ -368,9 +425,26 @@ export function AiAssistantPage() {
             )}
             {sending && (
               <div className="flex items-start">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
-                  Analyzing workspace documents...
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)] flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--primary)] animate-pulse" />
+                  <span>Querying RAG knowledge base & language engine...</span>
                 </div>
+              </div>
+            )}
+            {chatError && (
+              <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-[var(--danger)] font-medium">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{chatError.message}</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void sendPrompt(chatError.prompt, true)}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                >
+                  Retry
+                </Button>
               </div>
             )}
             <div ref={endRef} />
@@ -378,9 +452,24 @@ export function AiAssistantPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="border-t border-[var(--border)] bg-[var(--surface)] p-3.5 flex items-center gap-2.5"
+            className="border-t border-[var(--border)] bg-[var(--surface)] p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
           >
-            <div className="flex-1">
+            <div className="w-28 shrink-0">
+              <Select
+                aria-label="Prompt mode"
+                value={selectedCategory}
+                onChange={(e) =>
+                  setSelectedCategory(e.target.value as 'AUTO' | 'ANALYSIS' | 'SEARCH' | 'GENERAL')
+                }
+                options={[
+                  { value: 'AUTO', label: 'Auto Mode' },
+                  { value: 'ANALYSIS', label: 'Analysis' },
+                  { value: 'SEARCH', label: 'File Search' },
+                  { value: 'GENERAL', label: 'General QA' },
+                ]}
+              />
+            </div>
+            <div className="flex-1 min-w-[180px]">
               <TextInput
                 value={promptInput}
                 onChange={(e) => setPromptInput(e.target.value)}
@@ -399,6 +488,165 @@ export function AiAssistantPage() {
           </form>
         </Card>
       </div>
+
+      <Modal
+        open={sumModalOpen}
+        onClose={() => setSumModalOpen(false)}
+        title="Summarize a Workspace Document"
+        description="Generates or retrieves the Universal 6-Section Insight via /api/ai/summarize.php."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-end">
+            <div className="flex-1 w-full">
+              <Select
+                label="Choose Document"
+                value={selectedDocId}
+                onChange={(e) => setSelectedDocId(e.target.value)}
+                options={
+                  libraryDocs.length === 0
+                    ? [{ value: '', label: 'No uploaded documents found' }]
+                    : libraryDocs.map((d) => ({ value: String(d.id), label: d.title }))
+                }
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                loading={summarizing}
+                disabled={!selectedDocId}
+                leftIcon={<Sparkles className="w-4 h-4" />}
+                onClick={async () => {
+                  if (!selectedDocId) return;
+                  setSummaryError('');
+                  setSummarizing(true);
+                  try {
+                    const res = await aiService.summarizeDocument(Number(selectedDocId), false);
+                    setSummaryResult(res);
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : 'Summarization failed.';
+                    setSummaryError(msg);
+                    showToast({
+                      title: 'Summarization failed',
+                      description: msg,
+                      variant: 'danger',
+                    });
+                  } finally {
+                    setSummarizing(false);
+                  }
+                }}
+              >
+                Summarize
+              </Button>
+              {summaryResult && (
+                <Button
+                  variant="secondary"
+                  loading={summarizing}
+                  leftIcon={<RefreshCw className="w-4 h-4" />}
+                  onClick={async () => {
+                    if (!selectedDocId) return;
+                    setSummaryError('');
+                    setSummarizing(true);
+                    try {
+                      const res = await aiService.summarizeDocument(Number(selectedDocId), true);
+                      setSummaryResult(res);
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : 'Regeneration failed.';
+                      setSummaryError(msg);
+                    } finally {
+                      setSummarizing(false);
+                    }
+                  }}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {summaryError && (
+            <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)] flex items-center justify-between gap-2">
+              <span>{summaryError}</span>
+            </div>
+          )}
+
+          {summaryResult && (
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 space-y-3 text-sm max-h-[45vh] overflow-y-auto">
+              {(summaryResult.document_overview || summaryResult.overview) && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary-dark)]">
+                    Overview
+                  </p>
+                  <p className="mt-1 text-[var(--text)] leading-relaxed">
+                    {summaryResult.document_overview || summaryResult.overview}
+                  </p>
+                </div>
+              )}
+              {summaryResult.main_topics && summaryResult.main_topics.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Main Topics
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {summaryResult.main_topics.map((t, i) => (
+                      <Badge key={i} variant="aqua">
+                        {t}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {summaryResult.key_points && summaryResult.key_points.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Key Points
+                  </p>
+                  <ul className="mt-1 list-disc pl-5 space-y-1 text-[var(--text)]">
+                    {summaryResult.key_points.map((pt, i) => (
+                      <li key={i}>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {(summaryResult.important_insights || summaryResult.important_details)?.length ? (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Important Details & Insights
+                  </p>
+                  <ul className="mt-1 list-disc pl-5 space-y-1 text-[var(--text-muted)]">
+                    {(summaryResult.important_insights || summaryResult.important_details || []).map(
+                      (ins, i) => (
+                        <li key={i}>{ins}</li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              ) : null}
+              {summaryResult.important_terms && summaryResult.important_terms.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Important Terms
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {summaryResult.important_terms.map((term, i) => (
+                      <Badge key={i} variant="neutral">
+                        {term}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {summaryResult.conclusion && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary-dark)]">
+                    Conclusion
+                  </p>
+                  <p className="mt-1 text-[var(--text)]">{summaryResult.conclusion}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Modal>
     </MainLayout>
   );
 }

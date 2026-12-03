@@ -79,6 +79,7 @@ export function ThemeSettingsPage() {
     <MainLayout
       pageTitle="Appearance & Theme"
       pageSubtitle="Choose your IntelliFile Dusky Aqua Light or Dark workspace appearance"
+      backTo={{ label: 'Back to Profile', to: '/profile' }}
     >
       <Card padding="lg" className="max-w-2xl space-y-5">
         <SectionHeader

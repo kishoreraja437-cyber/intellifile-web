@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  CardSkeleton,
   ConfirmDialog,
   EmptyState,
   Tabs,
@@ -85,6 +86,7 @@ export function AiChatHistoryPage() {
     <MainLayout
       pageTitle="AI Chat History"
       pageSubtitle="Resume past document conversations or clear archived threads"
+      backTo={{ label: 'Back to AI Assistant', to: ROUTES.AI }}
     >
       <div className="space-y-5">
         <Card padding="md" className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -113,9 +115,12 @@ export function AiChatHistoryPage() {
         </Card>
 
         {loading ? (
-          <Card padding="lg" className="text-center text-sm text-[var(--text-muted)]">
-            Loading chat threads...
-          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
         ) : items.length === 0 ? (
           <EmptyState
             title="No archived conversations"

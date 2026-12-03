@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
 
@@ -32,12 +32,18 @@ const ToastContext = createContext<ToastContextValue>({
 });
 
 /**
- * Manages transient workspace toast notifications with automatic timeout dismissal.
+ * Manages transient workspace toast notifications with leak-free timeout cleanup.
  */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, number>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -47,16 +53,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       setToasts((prev) => [...prev.slice(-3), { id, title, description, variant, durationMs }]);
 
       if (durationMs > 0) {
-        window.setTimeout(() => {
+        const timerId = window.setTimeout(() => {
+          timersRef.current.delete(id);
           dismissToast(id);
         }, durationMs);
+        timersRef.current.set(id, timerId);
       }
       return id;
     },
     [dismissToast]
   );
 
-  const clearToasts = useCallback(() => setToasts([]), []);
+  const clearToasts = useCallback(() => {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    timersRef.current.clear();
+    setToasts([]);
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   return (
     <ToastContext.Provider value={{ toasts, showToast, dismissToast, clearToasts }}>

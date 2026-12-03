@@ -51,6 +51,7 @@ export function MyFilesPage() {
   const search = searchParams.get('search') || '';
 
   const [format, setFormat] = useState<FormatFilter>('ALL');
+  const [category, setCategory] = useState<string>('ALL');
   const [sort, setSort] = useState<SortOption>('recent');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
@@ -79,6 +80,7 @@ export function MyFilesPage() {
         search: search.trim() || undefined,
         priority,
         format,
+        category: category === 'ALL' ? undefined : category,
         sort,
       });
       setDocuments(list);
@@ -91,7 +93,7 @@ export function MyFilesPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, priority, format, sort, showToast]);
+  }, [search, priority, format, category, sort, showToast]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -275,9 +277,9 @@ export function MyFilesPage() {
       <div className="space-y-6">
         {/* Top White-Theme Dusky Aqua Utility Cards (Duplicate Detective + ZIP Extractor) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-[#55A9AF]/65 bg-[var(--surface)] p-5 shadow-[0_6px_22px_rgba(85,169,175,0.12)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-[#55A9AF]/65 bg-[var(--surface)] p-5 shadow-[0_6px_22px_rgba(85,169,175,0.12)] hover:border-[var(--primary)] transition-all duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-[#EFF8F8] border border-[#55A9AF]/35 text-[#358389] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--container)]/75 border border-[var(--border-strong)] text-[var(--primary-dark)] flex items-center justify-center shrink-0">
                 <CopyCheck className="w-6 h-6" />
               </div>
               <div className="space-y-1">
@@ -319,8 +321,8 @@ export function MyFilesPage() {
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <Tabs options={priorityTabs} value={priority} onChange={setPriority} />
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-full sm:w-60">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5">
+              <div className="w-full sm:w-56">
                 <TextInput
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -330,30 +332,49 @@ export function MyFilesPage() {
                 />
               </div>
 
-              <div className="w-28">
-                <Select
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value as FormatFilter)}
-                  options={[
-                    { value: 'ALL', label: 'All Types' },
-                    { value: 'PDF', label: 'PDF' },
-                    { value: 'DOC', label: 'DOC / DOCX' },
-                    { value: 'PPT', label: 'PPT / PPTX' },
-                    { value: 'OTHER', label: 'Other' },
-                  ]}
-                />
-              </div>
+              <div className="grid grid-cols-3 sm:flex items-center gap-2">
+                <div className="sm:w-28">
+                  <Select
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value as FormatFilter)}
+                    options={[
+                      { value: 'ALL', label: 'All Types' },
+                      { value: 'PDF', label: 'PDF' },
+                      { value: 'DOC', label: 'DOC / DOCX' },
+                      { value: 'PPT', label: 'PPT / PPTX' },
+                      { value: 'OTHER', label: 'Other' },
+                    ]}
+                  />
+                </div>
 
-              <div className="w-28">
-                <Select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
-                  options={[
-                    { value: 'recent', label: 'Recent' },
-                    { value: 'title', label: 'Title A–Z' },
-                    { value: 'size', label: 'Size' },
-                  ]}
-                />
+                <div className="sm:w-32">
+                  <Select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    options={[
+                      { value: 'ALL', label: 'All Categories' },
+                      { value: 'General', label: 'General' },
+                      { value: 'Assignment', label: 'Assignment' },
+                      { value: 'Notes', label: 'Notes' },
+                      { value: 'Project Report', label: 'Project Report' },
+                      { value: 'Research Paper', label: 'Research Paper' },
+                      { value: 'Finance', label: 'Finance' },
+                      { value: 'Resume', label: 'Resume' },
+                    ]}
+                  />
+                </div>
+
+                <div className="sm:w-28">
+                  <Select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as SortOption)}
+                    options={[
+                      { value: 'recent', label: 'Recent' },
+                      { value: 'title', label: 'Title A–Z' },
+                      { value: 'size', label: 'Size' },
+                    ]}
+                  />
+                </div>
               </div>
 
               <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5">

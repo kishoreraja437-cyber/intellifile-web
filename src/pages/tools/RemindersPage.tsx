@@ -15,6 +15,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   Modal,
   PriorityBadge,
@@ -60,6 +61,7 @@ export function RemindersPage() {
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<PriorityKey>('IMPORTANT');
   const [linkedDocId, setLinkedDocId] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<ReminderItemDto | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -330,7 +332,7 @@ export function RemindersPage() {
                   <button
                     type="button"
                     aria-label="Delete reminder"
-                    onClick={() => deleteReminder(item.id)}
+                    onClick={() => setDeleteTarget(item)}
                     className="p-2 rounded-lg text-[var(--text-muted)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -396,6 +398,21 @@ export function RemindersPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteReminder(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+        title="Delete Reminder?"
+        message={`Remove reminder "${deleteTarget?.title ?? ''}"?`}
+        confirmLabel="Delete"
+        danger
+      />
     </MainLayout>
   );
 }

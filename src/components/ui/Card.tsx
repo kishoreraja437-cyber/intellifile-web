@@ -26,7 +26,7 @@ export function Card({
   onClick,
 }: CardProps) {
   const interactiveStyles = interactive
-    ? 'cursor-pointer hover:border-[var(--primary)] hover:shadow-[var(--shadow-md)] transition-all duration-150'
+    ? 'cursor-pointer hover:border-[var(--primary)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150'
     : 'transition-colors duration-150';
 
   return (
@@ -74,7 +74,9 @@ export function StatCard({
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
             {label}
           </p>
-          <p className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--text)]">{value}</p>
+          <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-[var(--text)]">
+            {value}
+          </p>
           {trend && <p className="mt-1 text-xs text-[var(--text-muted)]">{trend}</p>}
         </div>
         {icon && (

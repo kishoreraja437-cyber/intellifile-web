@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  BellPlus,
   Bookmark,
+  Copy,
   Download,
   Eye,
   RefreshCw,
@@ -18,19 +20,25 @@ import {
   CardSkeleton,
   ConfirmDialog,
   FileFormatBadge,
+  Modal,
   PriorityBadge,
   SectionHeader,
+  Select,
+  TextArea,
+  TextInput,
 } from '../../components/ui';
 import { ShareDocumentModal } from '../../components/documents/ShareDocumentModal';
 import { documentService } from '../../services/documentService';
+import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
-import type { DocumentDetailDto, DocumentInsightDto, PriorityKey } from '../../types';
+import type { DocumentDetailDto, DocumentInsightDto, PriorityKey, ReminderItemDto } from '../../types';
 import { ROUTES } from '../../utilities/navigation';
 
 export function FileDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const docId = Number(id || 0);
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const { showToast } = useToast();
 
   const [doc, setDoc] = useState<DocumentDetailDto | null>(null);
@@ -40,6 +48,12 @@ export function FileDetailsPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [remTitle, setRemTitle] = useState('');
+  const [remDue, setRemDue] = useState('');
+  const [remPriority, setRemPriority] = useState<PriorityKey>('IMPORTANT');
+  const [remNote, setRemNote] = useState('');
 
   const loadDetailAndInsight = useCallback(async () => {
     if (!docId) return;
@@ -216,6 +230,33 @@ export function FileDetailsPage() {
             >
               Share
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<BellPlus className="w-4 h-4" />}
+              onClick={() => {
+                setRemTitle(`Review ${doc.fileName}`);
+                setRemDue(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+                setRemPriority(doc.priority ?? 'NORMAL');
+                setRemNote('');
+                setReminderOpen(true);
+              }}
+            >
+              Set Reminder
+            </Button>
+            {doc.contentText && (
+              <Button
+                size="sm"
+                variant="ghost"
+                leftIcon={<Copy className="w-4 h-4" />}
+                onClick={async () => {
+                  await navigator.clipboard.writeText(doc.contentText);
+                  showToast({ title: 'Extracted text copied', variant: 'info' });
+                }}
+              >
+                Copy Text
+              </Button>
+            )}
             <Button
               size="sm"
               variant="danger"
@@ -425,6 +466,82 @@ export function FileDetailsPage() {
         danger
         loading={deleting}
       />
+
+      <Modal
+        open={reminderOpen}
+        onClose={() => setReminderOpen(false)}
+        title="Set Document Reminder"
+        description={doc.fileName}
+        size="sm"
+      >
+        <form
+          onSubmit={(e: React.FormEvent) => {
+            e.preventDefault();
+            if (!user || !remTitle.trim() || !remDue) return;
+            const key = `intellifile_reminders_${user.id}`;
+            const existing: ReminderItemDto[] = (() => {
+              try {
+                const raw = localStorage.getItem(key);
+                return raw ? (JSON.parse(raw) as ReminderItemDto[]) : [];
+              } catch {
+                return [];
+              }
+            })();
+            const created: ReminderItemDto = {
+              id: `rem-${Date.now()}`,
+              title: remTitle.trim(),
+              note: remNote.trim(),
+              dueDate: remDue,
+              priority: remPriority,
+              completed: false,
+              documentId: doc.id,
+              documentTitle: doc.fileName,
+              source: 'MANUAL',
+              createdAt: new Date().toISOString(),
+            };
+            localStorage.setItem(key, JSON.stringify([created, ...existing]));
+            setReminderOpen(false);
+            showToast({ title: 'Reminder scheduled', variant: 'success' });
+          }}
+          className="space-y-3.5"
+        >
+          <TextInput
+            label="Reminder Title"
+            value={remTitle}
+            onChange={(e) => setRemTitle(e.target.value)}
+            required
+          />
+          <TextInput
+            label="Due Date & Time"
+            type="datetime-local"
+            value={remDue}
+            onChange={(e) => setRemDue(e.target.value)}
+            required
+          />
+          <Select
+            label="Priority"
+            value={remPriority}
+            onChange={(e) => setRemPriority(e.target.value as PriorityKey)}
+            options={[
+              { value: 'IMPORTANT', label: 'High Priority' },
+              { value: 'NORMAL', label: 'Medium Priority' },
+              { value: 'LOW', label: 'Low Priority' },
+            ]}
+          />
+          <TextArea
+            label="Notes (Optional)"
+            rows={2}
+            value={remNote}
+            onChange={(e) => setRemNote(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => setReminderOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit">Save Reminder</Button>
+          </div>
+        </form>
+      </Modal>
     </MainLayout>
   );
 }

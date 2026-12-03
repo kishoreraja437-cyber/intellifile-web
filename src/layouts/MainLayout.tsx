@@ -33,6 +33,7 @@ interface MainLayoutProps {
   children: React.ReactNode;
   pageTitle?: string;
   pageSubtitle?: string;
+  backTo?: { label: string; to: string };
 }
 
 interface SpeechRecognitionLike {
@@ -99,6 +100,7 @@ export function MainLayout({
   children,
   pageTitle = 'Workspace',
   pageSubtitle,
+  backTo,
 }: MainLayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -341,7 +343,7 @@ export function MainLayout({
       )}
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col overflow-x-hidden">
         <header className="sticky top-0 z-30 h-16 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -352,6 +354,16 @@ export function MainLayout({
             >
               <Menu className="w-5 h-5" />
             </button>
+            {backTo && (
+              <Link
+                to={backTo.to}
+                title={backTo.label}
+                aria-label={backTo.label}
+                className="hidden sm:inline-flex shrink-0 w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary-dark)] hover:border-[var(--primary)] transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Link>
+            )}
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text)] truncate">
                 {pageTitle}

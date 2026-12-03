@@ -109,6 +109,7 @@ export function SecuritySettingsPage() {
     <MainLayout
       pageTitle="Security & App Lock"
       pageSubtitle="Protect your browser workspace with a 4-digit PIN lock and manage your password"
+      backTo={{ label: 'Back to Profile', to: '/profile' }}
     >
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
         {/* App Lock Section */}

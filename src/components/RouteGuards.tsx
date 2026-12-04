@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { BrandLogo } from './BrandLogo';
 import { AppLockOverlay } from './security/AppLockOverlay';
+import { ReminderNotificationPoller } from './notifications/ReminderNotificationPoller';
 import { useAuthStore } from '../store/AuthContext';
 import type { UserRole } from '../types';
 import { ROUTES } from '../utilities/navigation';
@@ -41,7 +42,12 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
     return <AppLockOverlay />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <ReminderNotificationPoller />
+      <Outlet />
+    </>
+  );
 }
 
 /**
@@ -58,5 +64,10 @@ export function PublicOnlyRoute() {
     return <Navigate to={ROUTES.HOME} replace />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <ReminderNotificationPoller />
+      <Outlet />
+    </>
+  );
 }

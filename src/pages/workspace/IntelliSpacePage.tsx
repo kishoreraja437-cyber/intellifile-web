@@ -25,6 +25,8 @@ import {
 } from '../../components/ui';
 import { aiService } from '../../services/aiService';
 import { documentService } from '../../services/documentService';
+import { authService } from '../../services/authService';
+import { notifyNewDocumentAdded } from '../../utilities/webNotifications';
 import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
 import type { DocumentDto } from '../../types';
@@ -157,7 +159,7 @@ export function IntelliSpacePage() {
       ]);
 
       try {
-        await documentService.uploadDocument({
+        const uploadedDoc = await documentService.uploadDocument({
           file,
           user_id: user?.id,
           title: file.name,
@@ -188,6 +190,20 @@ export function IntelliSpacePage() {
           description: 'Text extracted & AI Insights generated.',
           variant: 'success',
         });
+        if (user?.id) {
+          authService
+            .getSettings(user.id)
+            .then((settings) => {
+              if (settings?.new_doc_alerts !== false) {
+                notifyNewDocumentAdded(uploadedDoc?.title || file.name, uploadedDoc?.id);
+              }
+            })
+            .catch(() => {
+              notifyNewDocumentAdded(uploadedDoc?.title || file.name, uploadedDoc?.id);
+            });
+        } else {
+          notifyNewDocumentAdded(uploadedDoc?.title || file.name, uploadedDoc?.id);
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Upload or indexing failed.';
         setQueue((prev) =>

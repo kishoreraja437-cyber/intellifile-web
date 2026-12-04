@@ -31,7 +31,8 @@ import { ShareDocumentModal } from '../../components/documents/ShareDocumentModa
 import { documentService } from '../../services/documentService';
 import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
-import type { DocumentDetailDto, DocumentInsightDto, PriorityKey, ReminderItemDto } from '../../types';
+import type { DocumentDetailDto, DocumentInsightDto, PriorityKey } from '../../types';
+import { reminderService } from '../../services/reminderService';
 import { ROUTES } from '../../utilities/navigation';
 
 export function FileDetailsPage() {
@@ -475,33 +476,27 @@ export function FileDetailsPage() {
         size="sm"
       >
         <form
-          onSubmit={(e: React.FormEvent) => {
+          onSubmit={async (e: React.FormEvent) => {
             e.preventDefault();
             if (!user || !remTitle.trim() || !remDue) return;
-            const key = `intellifile_reminders_${user.id}`;
-            const existing: ReminderItemDto[] = (() => {
-              try {
-                const raw = localStorage.getItem(key);
-                return raw ? (JSON.parse(raw) as ReminderItemDto[]) : [];
-              } catch {
-                return [];
-              }
-            })();
-            const created: ReminderItemDto = {
-              id: `rem-${Date.now()}`,
-              title: remTitle.trim(),
-              note: remNote.trim(),
-              dueDate: remDue,
-              priority: remPriority,
-              completed: false,
-              documentId: doc.id,
-              documentTitle: doc.fileName,
-              source: 'MANUAL',
-              createdAt: new Date().toISOString(),
-            };
-            localStorage.setItem(key, JSON.stringify([created, ...existing]));
-            setReminderOpen(false);
-            showToast({ title: 'Reminder scheduled', variant: 'success' });
+            const normalizedDue =
+              remDue.length === 16 ? `${remDue.replace('T', ' ')}:00` : remDue.replace('T', ' ');
+            try {
+              await reminderService.createReminder({
+                user_id: user.id,
+                title: remTitle.trim(),
+                due_date: normalizedDue,
+                priority:
+                  remPriority === 'IMPORTANT' ? 'HIGH' : remPriority === 'LOW' ? 'LOW' : 'MEDIUM',
+                source: 'MANUAL',
+                document_id: doc.id,
+                document_name: doc.fileName,
+              });
+              setReminderOpen(false);
+              showToast({ title: 'Reminder scheduled', variant: 'success' });
+            } catch {
+              showToast({ title: 'Could not schedule reminder', variant: 'danger' });
+            }
           }}
           className="space-y-3.5"
         >

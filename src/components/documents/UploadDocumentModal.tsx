@@ -3,6 +3,8 @@ import { FileUp, Sparkles, UploadCloud } from 'lucide-react';
 import { Button, Modal, Select, TextInput } from '../ui';
 import { aiService } from '../../services/aiService';
 import { documentService } from '../../services/documentService';
+import { authService } from '../../services/authService';
+import { notifyNewDocumentAdded } from '../../utilities/webNotifications';
 import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
 import type { DocumentDto, PriorityKey } from '../../types';
@@ -110,6 +112,20 @@ export function UploadDocumentModal({ open, onClose, onUploaded }: UploadDocumen
         description: `${doc.title} is ready with AI Insights.`,
         variant: 'success',
       });
+      if (user?.id) {
+        authService
+          .getSettings(user.id)
+          .then((settings) => {
+            if (settings?.new_doc_alerts !== false) {
+              notifyNewDocumentAdded(doc.title, doc.id);
+            }
+          })
+          .catch(() => {
+            notifyNewDocumentAdded(doc.title, doc.id);
+          });
+      } else {
+        notifyNewDocumentAdded(doc.title, doc.id);
+      }
       resetForm();
       onUploaded(doc);
       onClose();

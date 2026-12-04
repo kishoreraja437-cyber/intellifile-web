@@ -4,6 +4,13 @@ import { Bell, BellRing, CheckCircle2, Moon, ShieldAlert } from 'lucide-react';
 import { MainLayout } from '../../layouts/MainLayout';
 import { Badge, Button, Card, PriorityBadge, SectionHeader, Skeleton } from '../../components/ui';
 import { authService } from '../../services/authService';
+import {
+  getBrowserNotificationPermission,
+  getPermissionStatusLabel,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+  type BrowserPermissionState,
+} from '../../utilities/webNotifications';
 import { documentService } from '../../services/documentService';
 import { useAuthStore } from '../../store/AuthContext';
 import { useToast } from '../../store/ToastContext';
@@ -131,22 +138,52 @@ export function NotificationsSettingsPage() {
   };
 
   const requestBrowserNotifications = async () => {
-    if (typeof Notification === 'undefined') {
+    const current = getBrowserNotificationPermission();
+    if (current === 'unsupported') {
       showToast({ title: 'Browser notifications unsupported', variant: 'warning' });
       return;
     }
-    const perm = await Notification.requestPermission();
+    if (current === 'denied') {
+      setBrowserPermission('denied');
+      showToast({
+        title: 'Notifications are blocked',
+        description: 'Open your browser site settings (lock icon in the address bar) and allow Notifications.',
+        variant: 'warning',
+      });
+      return;
+    }
+    const perm = await requestBrowserNotificationPermission();
     setBrowserPermission(perm);
     if (perm === 'granted') {
-      new Notification('IntelliFile Alerts Enabled', {
-        body: 'You will receive browser alerts for deadlines and High priority updates.',
-        icon: '/assets/mainlogo.png',
+      await showBrowserNotification({
+        title: 'IntelliFile – Notifications Enabled',
+        body: 'You will receive browser popups for Smart AI Reminders and New Document Alerts.',
+        tag: 'intellifile-enabled',
+        url: '/settings/notifications',
       });
-      showToast({ title: 'Browser alerts enabled', variant: 'success' });
-    } else {
+      showToast({ title: 'Browser notifications enabled', variant: 'success' });
+    } else if (perm === 'denied') {
       showToast({
         title: 'Browser notification permission denied',
         description: 'Allow notifications in browser site settings if needed later.',
+        variant: 'warning',
+      });
+    }
+  };
+
+  const sendTestNotification = async () => {
+    const shown = await showBrowserNotification({
+      title: 'IntelliFile – Test Notification',
+      body: 'Browser popup notifications are working! Smart AI Reminders and New Document Alerts will appear here.',
+      tag: `intellifile-test-${Date.now()}`,
+      url: '/reminders',
+    });
+    if (shown) {
+      showToast({ title: 'Test notification sent', variant: 'success' });
+    } else {
+      showToast({
+        title: 'Cannot send test notification',
+        description: 'Please enable browser notification permission first.',
         variant: 'warning',
       });
     }
@@ -210,19 +247,54 @@ export function NotificationsSettingsPage() {
           )}
 
           {/* Browser Desktop Notifications */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <BellRing className="w-5 h-5 text-[var(--primary-dark)] shrink-0" />
-              <div>
-                <p className="text-xs font-bold text-[var(--text)]">Browser Desktop Alerts</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Status: {browserPermission === 'granted' ? 'Granted' : browserPermission}
-                </p>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <BellRing className="w-5 h-5 text-[var(--primary-dark)] shrink-0" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-bold text-[var(--text)]">Browser Popup Notifications</p>
+                    <Badge
+                      variant={
+                        browserPermission === 'granted'
+                          ? 'success'
+                          : browserPermission === 'denied'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      {getPermissionStatusLabel(browserPermission as BrowserPermissionState)}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Smart AI Reminders: {settings.deadline_reminders ? 'Enabled' : 'Disabled'} · New Document Alerts:{' '}
+                    {settings.new_doc_alerts ? 'Enabled' : 'Disabled'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {browserPermission !== 'granted' && (
+                  <Button size="sm" variant="primary" onClick={requestBrowserNotifications}>
+                    Enable Notifications
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={browserPermission !== 'granted'}
+                  onClick={sendTestNotification}
+                >
+                  Test Notification
+                </Button>
               </div>
             </div>
-            <Button size="sm" variant="secondary" onClick={requestBrowserNotifications}>
-              {browserPermission === 'granted' ? 'Send Test Alert' : 'Enable Browser Alerts'}
-            </Button>
+
+            {browserPermission === 'denied' && (
+              <div className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning)]">
+                Notifications are blocked in your browser. Click the lock/tune icon next to the URL bar, set{' '}
+                <strong>Notifications</strong> to <strong>Allow</strong>, and reload this page.
+              </div>
+            )}
           </div>
         </Card>
 

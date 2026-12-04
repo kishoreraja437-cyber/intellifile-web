@@ -73,9 +73,9 @@ export function PriorityBadge({ priority }: { priority: PriorityKey | null }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5 ${config.styleClass}`}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5 ${config.styleClass}`}
     >
-      <img src={config.badgeSrc} alt="" className="w-3.5 h-3.5 object-contain" />
+      <img src={config.badgeSrc} alt="" className="w-3.5 h-3.5 shrink-0 object-contain" />
       <span>{config.label}</span>
     </span>
   );

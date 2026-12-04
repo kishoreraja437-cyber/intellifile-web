@@ -10,7 +10,6 @@ import {
   HardDrive,
   HelpCircle,
   Home,
-  Palette,
   ShieldCheck,
   Sparkles,
   User,
@@ -75,5 +74,4 @@ export const TOOL_NAV_ITEMS: NavItem[] = [
 export const SYSTEM_NAV_ITEMS: NavItem[] = [
   { id: 'security', label: 'Security & App Lock', path: ROUTES.SETTINGS_SECURITY, icon: ShieldCheck },
   { id: 'support', label: 'Help & Support', path: ROUTES.SUPPORT, icon: HelpCircle },
-  { id: 'design-system', label: 'Design System', path: ROUTES.DESIGN_SYSTEM, icon: Palette },
 ];

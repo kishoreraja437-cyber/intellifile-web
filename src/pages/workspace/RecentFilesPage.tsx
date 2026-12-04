@@ -124,6 +124,7 @@ export function RecentFilesPage() {
                 { value: 'ALL', label: 'All Formats' },
                 { value: 'PDF', label: 'PDF' },
                 { value: 'DOC', label: 'Word (DOC/DOCX)' },
+                { value: 'PPT', label: 'PPT (PPT/PPTX)' },
                 { value: 'OTHER', label: 'Other Formats' },
               ]}
             />

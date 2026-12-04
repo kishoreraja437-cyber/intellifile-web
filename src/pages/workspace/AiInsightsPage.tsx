@@ -203,23 +203,17 @@ export function AiInsightsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <Card padding="lg" className="lg:col-span-2 space-y-3">
             <SectionHeader
-              title="AI-Generated Summary"
+              title="Document Overview"
               action={<FileText className="w-5 h-5 text-[var(--primary)]" />}
             />
             <p className="text-sm text-[var(--text)] leading-relaxed">
-              {summary || 'No summary extracted yet. Click Regenerate to analyze this file.'}
+              {summary || 'No document overview extracted yet. Click Regenerate to analyze this file.'}
             </p>
-            {conclusion && (
-              <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--container)]/35 p-3.5 text-sm text-[var(--text)]">
-                <span className="font-bold text-[var(--primary-dark)]">Conclusion: </span>
-                {conclusion}
-              </div>
-            )}
           </Card>
 
           <Card padding="lg" className="space-y-3">
             <SectionHeader
-              title="Main Topics & Keywords"
+              title="Main Topic"
               action={<Tag className="w-5 h-5 text-[var(--primary)]" />}
             />
             {topics.length === 0 ? (
@@ -302,7 +296,7 @@ export function AiInsightsPage() {
           </Card>
 
           <Card padding="lg" className="space-y-3">
-            <SectionHeader title="Important Terms & Names" />
+            <SectionHeader title="Important Terms" />
             {terms.length === 0 ? (
               <p className="text-sm text-[var(--text-muted)]">No technical terms extracted.</p>
             ) : (
@@ -316,6 +310,16 @@ export function AiInsightsPage() {
             )}
           </Card>
         </div>
+        {/* Conclusion */}
+        <Card padding="lg" className="space-y-3">
+          <SectionHeader
+            title="Conclusion"
+            action={<Sparkles className="w-5 h-5 text-[var(--primary)]" />}
+          />
+          <p className="text-sm text-[var(--text)] leading-relaxed">
+            {conclusion || 'No conclusion extracted yet. Click Regenerate to analyze this file.'}
+          </p>
+        </Card>
       </div>
     </MainLayout>
   );

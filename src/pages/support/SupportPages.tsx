@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
-  ExternalLink,
   HelpCircle,
   Info,
   Mail,
@@ -360,11 +359,6 @@ export function AboutPage() {
           <Link to={ROUTES.SUPPORT}>
             <Button variant="secondary" size="sm">
               Help & Support
-            </Button>
-          </Link>
-          <Link to={ROUTES.DESIGN_SYSTEM}>
-            <Button variant="outline" size="sm" rightIcon={<ExternalLink className="w-3.5 h-3.5" />}>
-              Design System UI Kit
             </Button>
           </Link>
         </div>

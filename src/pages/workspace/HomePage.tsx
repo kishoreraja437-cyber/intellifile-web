@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle,
   AlertTriangle,
   ArrowRight,
   Bell,
@@ -10,7 +9,6 @@ import {
   CopyCheck,
   Eye,
   FileArchive,
-  FileText,
   FolderKanban,
   MessageSquare,
   Plus,
@@ -443,7 +441,7 @@ export function HomePage() {
               label="High Priority"
               value={highCount}
               trend={`${highPct}% of library`}
-              icon={<AlertCircle className="w-5 h-5" />}
+              icon={<img src="/assets/priority_badge_important.png" alt="High Priority" className="w-5 h-5 object-contain" />}
               accent="high"
               onClick={() => navigate(`${ROUTES.FILES}?priority=IMPORTANT`)}
             />
@@ -451,7 +449,7 @@ export function HomePage() {
               label="Medium Priority"
               value={mediumCount}
               trend={`${mediumPct}% of library`}
-              icon={<FileText className="w-5 h-5" />}
+              icon={<img src="/assets/priority_badge_normal.png" alt="Medium Priority" className="w-5 h-5 object-contain" />}
               accent="medium"
               onClick={() => navigate(`${ROUTES.FILES}?priority=NORMAL`)}
             />
@@ -459,7 +457,7 @@ export function HomePage() {
               label="Low Priority"
               value={lowCount}
               trend={`${lowPct}% of library`}
-              icon={<Bookmark className="w-5 h-5" />}
+              icon={<img src="/assets/priority_badge_low.png" alt="Low Priority" className="w-5 h-5 object-contain" />}
               accent="low"
               onClick={() => navigate(`${ROUTES.FILES}?priority=LOW`)}
             />

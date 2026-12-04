@@ -144,7 +144,7 @@ export const authService = {
   async changePassword(payload: {
     user_id: number;
     email: string;
-    current_password: string;
+    current_password?: string;
     new_password: string;
     confirm_password: string;
   }): Promise<string> {

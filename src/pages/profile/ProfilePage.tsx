@@ -36,7 +36,7 @@ const SETTINGS_TILES = [
     icon: Palette,
   },
   {
-    title: 'Security & App Lock',
+    title: 'Security',
     desc: 'PIN lock & password updates',
     path: ROUTES.SETTINGS_SECURITY,
     icon: ShieldCheck,

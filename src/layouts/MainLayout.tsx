@@ -388,16 +388,6 @@ export function MainLayout({
               />
             </form>
 
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setVoiceModalOpen(true)}
-              leftIcon={<Mic className="w-4 h-4 text-[var(--primary-dark)]" />}
-              aria-label="Open Voice Assistant"
-            >
-              <span className="hidden sm:inline">Voice</span>
-            </Button>
-
             {lockEnabled && (
               <button
                 type="button"

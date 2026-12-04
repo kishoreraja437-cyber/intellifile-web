@@ -251,7 +251,7 @@ export function DuplicateFilesPage() {
     { id: 'ALL', label: 'All' },
     { id: 'PDF', label: 'PDF' },
     { id: 'DOC', label: 'Word' },
-    { id: 'PPT', label: 'Slides' },
+    { id: 'PPT', label: 'PPT' },
   ];
 
   return (

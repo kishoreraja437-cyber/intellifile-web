@@ -23,9 +23,7 @@ import {
   FileFormatBadge,
   PriorityBadge,
   Select,
-  Tabs,
   TextInput,
-  type TabOption,
   type TableColumn,
 } from '../../components/ui';
 import { ShareDocumentModal } from '../../components/documents/ShareDocumentModal';
@@ -160,11 +158,29 @@ export function MyFilesPage() {
     }
   };
 
-  const priorityTabs: TabOption<PriorityFilter>[] = [
-    { id: 'ALL', label: 'All Files' },
-    { id: 'IMPORTANT', label: 'High' },
-    { id: 'NORMAL', label: 'Medium' },
-    { id: 'LOW', label: 'Low' },
+  const priorityOptions: {
+    id: Exclude<PriorityFilter, 'ALL'>;
+    label: string;
+    activeClass: string;
+  }[] = [
+    {
+      id: 'IMPORTANT',
+      label: 'High Priority',
+      activeClass:
+        'bg-rose-500/15 text-rose-500 border-rose-500/40 shadow-[var(--shadow-xs)]',
+    },
+    {
+      id: 'NORMAL',
+      label: 'Medium Priority',
+      activeClass:
+        'bg-amber-500/15 text-amber-500 border-amber-500/40 shadow-[var(--shadow-xs)]',
+    },
+    {
+      id: 'LOW',
+      label: 'Low Priority',
+      activeClass:
+        'bg-emerald-500/15 text-emerald-500 border-emerald-500/40 shadow-[var(--shadow-xs)]',
+    },
   ];
 
   const columns: TableColumn<DocumentDto>[] = [
@@ -319,7 +335,47 @@ export function MyFilesPage() {
         {/* Filter & Action Toolbar */}
         <Card padding="md" className="space-y-4">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <Tabs options={priorityTabs} value={priority} onChange={setPriority} />
+            <div className="space-y-2 w-full xl:w-auto xl:min-w-[420px]">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setPriority('ALL')}
+                  aria-pressed={priority === 'ALL'}
+                  className={`inline-flex items-center justify-center rounded-xl border px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                    priority === 'ALL'
+                      ? 'bg-[var(--surface)] text-[var(--primary-dark)] border-[var(--primary)] shadow-[var(--shadow-xs)]'
+                      : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  All Files
+                </button>
+              </div>
+              <div
+                role="tablist"
+                aria-label="Priority Filter"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+              >
+                {priorityOptions.map((opt) => {
+                  const active = priority === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setPriority(opt.id)}
+                      className={`w-full inline-flex items-center justify-center whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                        active
+                          ? opt.activeClass
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5">
               <div className="w-full sm:w-56">

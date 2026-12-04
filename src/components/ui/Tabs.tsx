@@ -21,7 +21,7 @@ export function Tabs<T extends string>({ options, value, onChange, className = '
   return (
     <div
       role="tablist"
-      className={`inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1 ${className}`}
+      className={`inline-flex flex-nowrap items-center gap-1 max-w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1 ${className}`}
     >
       {options.map((tab) => {
         const active = tab.id === value;
@@ -32,7 +32,7 @@ export function Tabs<T extends string>({ options, value, onChange, className = '
             type="button"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
               active
                 ? 'bg-[var(--surface)] text-[var(--primary-dark)] shadow-[var(--shadow-xs)] border border-[var(--border)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'

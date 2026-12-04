@@ -72,6 +72,6 @@ export const TOOL_NAV_ITEMS: NavItem[] = [
 ];
 
 export const SYSTEM_NAV_ITEMS: NavItem[] = [
-  { id: 'security', label: 'Security & App Lock', path: ROUTES.SETTINGS_SECURITY, icon: ShieldCheck },
+  { id: 'security', label: 'Security', path: ROUTES.SETTINGS_SECURITY, icon: ShieldCheck },
   { id: 'support', label: 'Help & Support', path: ROUTES.SUPPORT, icon: HelpCircle },
 ];

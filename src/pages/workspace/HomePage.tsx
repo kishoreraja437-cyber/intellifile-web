@@ -119,13 +119,13 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
           return (
             <div
               key={seg.label}
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 flex items-center justify-between gap-2"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0"
             >
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--text)]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text)] min-w-0 truncate">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-                {seg.label}
+                <span className="truncate">{seg.label}</span>
               </span>
-              <span className="font-bold text-[var(--text-muted)]">
+              <span className="font-bold text-[var(--text-muted)] whitespace-nowrap shrink-0">
                 {seg.value} ({pct}%)
               </span>
             </div>

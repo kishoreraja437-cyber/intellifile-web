@@ -286,7 +286,7 @@ export function IntelliSpacePage() {
   return (
     <MainLayout
       pageTitle="AI Document Vault"
-      pageSubtitle="Upload documents for automatic text extraction, RAG indexing, and AI Insights"
+      pageSubtitle="Upload and manage your AI-indexed documents"
     >
       <div className="space-y-6">
         {/* Vault Header + Upload Dropzone */}
@@ -302,9 +302,6 @@ export function IntelliSpacePage() {
                   <Badge variant="aqua">{indexedCount} Indexed</Badge>
                   <Badge variant="neutral">{docs.length} Total</Badge>
                 </div>
-                <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-                  Supports PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, and TXT (up to 25 MB each).
-                </p>
               </div>
             </div>
 
@@ -356,10 +353,7 @@ export function IntelliSpacePage() {
               className="hidden"
             />
             <p className="text-sm font-semibold text-[var(--text)]">
-              Drag and drop one or multiple documents here, or click to browse
-            </p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Files are uploaded, text-extracted, analyzed by AI, and indexed into your personal vault.
+              Drag and drop documents here, or click to browse
             </p>
           </div>
 

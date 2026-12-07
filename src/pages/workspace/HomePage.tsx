@@ -137,7 +137,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
                   strokeWidth="18"
                   strokeOpacity={0.35}
                   filter="url(#priority-donut-glow)"
-                  strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
+                  strokeDasharray={`${seg.animatedDash} ${circumference * 2}`}
                   strokeDashoffset={seg.dashOffset}
                   strokeLinecap="butt"
                 />
@@ -155,7 +155,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
                 fill="none"
                 stroke={seg.color}
                 strokeWidth="12"
-                strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
+                strokeDasharray={`${seg.animatedDash} ${circumference * 2}`}
                 strokeDashoffset={seg.dashOffset}
                 strokeLinecap="butt"
               />

@@ -54,7 +54,6 @@ export function AiAssistantPage() {
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [chatError, setChatError] = useState<{ message: string; prompt: string } | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<'AUTO' | 'ANALYSIS' | 'SEARCH' | 'GENERAL'>('AUTO');
 
   // Smart search panel state
   const [docSearchQuery, setDocSearchQuery] = useState('');
@@ -145,7 +144,6 @@ export function AiAssistantPage() {
       const res = await aiService.sendChat({
         prompt: clean,
         conversation_id: activeConvId || undefined,
-        category: selectedCategory === 'AUTO' ? undefined : selectedCategory,
       });
       setActiveConvId(res.conversation_id);
       setMessages((prev) => [...prev, res.message]);
@@ -454,21 +452,6 @@ export function AiAssistantPage() {
             onSubmit={handleSubmit}
             className="border-t border-[var(--border)] bg-[var(--surface)] p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
           >
-            <div className="w-36 shrink-0">
-              <Select
-                aria-label="Prompt mode"
-                value={selectedCategory}
-                onChange={(e) =>
-                  setSelectedCategory(e.target.value as 'AUTO' | 'ANALYSIS' | 'SEARCH' | 'GENERAL')
-                }
-                options={[
-                  { value: 'AUTO', label: 'Auto Mode' },
-                  { value: 'ANALYSIS', label: 'Analysis' },
-                  { value: 'SEARCH', label: 'File Search' },
-                  { value: 'GENERAL', label: 'General QA' },
-                ]}
-              />
-            </div>
             <div className="flex-1 min-w-[180px]">
               <TextInput
                 value={promptInput}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CopyCheck, FileText, FolderOpen, HardDrive } from 'lucide-react';
+import { CopyCheck, FolderOpen, HardDrive } from 'lucide-react';
 import { MainLayout } from '../../layouts/MainLayout';
 import {
   Badge,
@@ -170,21 +170,21 @@ export function StorageAnalyticsPage() {
                   label="High Priority"
                   value={stats?.priority_summary.important.count ?? 0}
                   trend={`${stats?.priority_summary.important.percentage ?? 0}% of files`}
-                  icon={<FileText className="w-5 h-5" />}
+                  icon={<img src="/assets/priority_badge_important.png" alt="High Priority" className="w-5 h-5 object-contain" />}
                   accent="high"
                 />
                 <StatCard
                   label="Medium Priority"
                   value={stats?.priority_summary.normal.count ?? 0}
                   trend={`${stats?.priority_summary.normal.percentage ?? 0}% of files`}
-                  icon={<FileText className="w-5 h-5" />}
+                  icon={<img src="/assets/priority_badge_normal.png" alt="Medium Priority" className="w-5 h-5 object-contain" />}
                   accent="medium"
                 />
                 <StatCard
                   label="Low Priority"
                   value={stats?.priority_summary.low.count ?? 0}
                   trend={`${stats?.priority_summary.low.percentage ?? 0}% of files`}
-                  icon={<FileText className="w-5 h-5" />}
+                  icon={<img src="/assets/priority_badge_low.png" alt="Low Priority" className="w-5 h-5 object-contain" />}
                   accent="low"
                 />
               </div>

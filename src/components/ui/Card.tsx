@@ -32,7 +32,7 @@ export function Card({
   return (
     <div
       onClick={onClick}
-      className={`animate-card-enter rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] ${PADDING_MAP[padding]} ${interactiveStyles} ${className}`}
+      className={`animate-card-enter rounded-2xl border-[1.5px] border-[var(--primary)]/55 bg-[var(--surface)] shadow-[var(--shadow-sm)] ${PADDING_MAP[padding]} ${interactiveStyles} ${className}`}
     >
       {children}
     </div>

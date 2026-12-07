@@ -19,9 +19,9 @@
   --text-muted: #537779;
   --text-subtle: #78989a;
 
-  /* Borders & Dividers */
-  --border: #cfe7e9;
-  --border-strong: #a8d5d9;
+  /* Borders & Dividers (Dusky Aqua Outline) */
+  --border: rgba(85, 169, 175, 0.58);
+  --border-strong: #55a9af;
 
   /* Semantic Status */
   --success: #059669;
@@ -75,8 +75,8 @@ html.dark {
   --text-muted: #a6cfd2;
   --text-subtle: #7ba8ac;
 
-  --border: #2c5c61;
-  --border-strong: #3c777d;
+  --border: rgba(136, 199, 203, 0.48);
+  --border-strong: #88c7cb;
 
   --success: #34d399;
   --success-bg: rgba(16, 185, 129, 0.14);

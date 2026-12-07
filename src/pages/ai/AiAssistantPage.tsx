@@ -236,7 +236,7 @@ export function AiAssistantPage() {
                   >
                     <p className="text-xs font-bold text-[var(--text)] truncate">{conv.title}</p>
                     <p className="mt-0.5 text-[11px] text-[var(--text-muted)] line-clamp-2">
-                      {conv.snippet}
+                      {conv.snippet.replace(/[*#`]/g, '')}
                     </p>
                     <p className="mt-1 text-[10px] text-[var(--text-subtle)]">{conv.dateText}</p>
                   </button>
@@ -297,7 +297,7 @@ export function AiAssistantPage() {
               <div>
                 <p className="text-sm font-bold text-[var(--text)]">IntelliFile AI</p>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  Document RAG, insights & natural priority commands
+                  Smart document assistant
                 </p>
               </div>
             </div>
@@ -343,8 +343,8 @@ export function AiAssistantPage() {
             ) : messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-5 py-6">
                 <EmptyState
-                  title="Ask IntelliFile about your workspace"
-                  description="Query document contents, ask for summaries, or set High / Medium / Low priorities."
+                  title="Ask IntelliFile"
+                  description="Ask about your files, summaries, or priorities."
                   icon={<Sparkles className="w-6 h-6" />}
                 />
                 <div className="flex flex-wrap justify-center gap-2 max-w-lg">
@@ -454,7 +454,7 @@ export function AiAssistantPage() {
             onSubmit={handleSubmit}
             className="border-t border-[var(--border)] bg-[var(--surface)] p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
           >
-            <div className="w-28 shrink-0">
+            <div className="w-36 shrink-0">
               <Select
                 aria-label="Prompt mode"
                 value={selectedCategory}

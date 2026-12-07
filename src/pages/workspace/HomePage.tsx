@@ -69,12 +69,47 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
 
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
-  let offsetAcc = 0;
+  const [sweepProgress, setSweepProgress] = useState(0);
+
+  useEffect(() => {
+    let frameId = 0;
+    const duration = 1000;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      // Cubic ease-out matching Android FastOutSlowIn feel
+      const eased = 1 - Math.pow(1 - t, 3);
+      setSweepProgress(eased);
+      if (t < 1) {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [total, high, medium, low]);
+
+  const renderedSegments = (() => {
+    let offsetAcc = 0;
+    return segments
+      .filter((seg) => seg.value > 0)
+      .map((seg) => {
+        const fullDash = (seg.value / safeTotal) * circumference;
+        const animatedDash = fullDash * sweepProgress;
+        const dashOffset = -(offsetAcc * sweepProgress);
+        offsetAcc += fullDash;
+        return { ...seg, animatedDash, dashOffset };
+      });
+  })();
 
   return (
     <div className="flex flex-col sm:flex-row items-center gap-6">
       <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
-        <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90" aria-label="Priority distribution chart">
+        <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90 overflow-visible" aria-label="Priority distribution chart">
+          <defs>
+            <filter id="priority-donut-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+            </filter>
+          </defs>
           <circle
             cx="56"
             cy="56"
@@ -83,29 +118,45 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
             stroke="var(--border)"
             strokeWidth="12"
           />
+          {/* 1. Neon Radiant Bloom Layer */}
           {total > 0 &&
-            segments.map((seg) => {
-              if (seg.value <= 0) return null;
-              const dash = (seg.value / safeTotal) * circumference;
-              const dashOffset = -offsetAcc;
-              offsetAcc += dash;
-              return (
-                <circle
-                  key={seg.label}
-                  cx="56"
-                  cy="56"
-                  r={radius}
-                  fill="none"
-                  stroke={seg.color}
-                  strokeWidth="12"
-                  strokeDasharray={`${dash} ${circumference - dash}`}
-                  strokeDashoffset={dashOffset}
-                  strokeLinecap="butt"
-                />
-              );
-            })}
+            renderedSegments.map((seg) => (
+              <circle
+                key={`${seg.label}-glow`}
+                cx="56"
+                cy="56"
+                r={radius}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth="17"
+                strokeOpacity={0.28}
+                filter="url(#priority-donut-glow)"
+                strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
+                strokeDashoffset={seg.dashOffset}
+                strokeLinecap="butt"
+              />
+            ))}
+          {/* 2. Crisp Solid Segments */}
+          {total > 0 &&
+            renderedSegments.map((seg) => (
+              <circle
+                key={seg.label}
+                cx="56"
+                cy="56"
+                r={radius}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth="12"
+                strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
+                strokeDashoffset={seg.dashOffset}
+                strokeLinecap="butt"
+              />
+            ))}
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center text-center transition-transform duration-300"
+          style={{ transform: `scale(${0.85 + 0.15 * sweepProgress})` }}
+        >
           <span className="text-xl font-bold text-[var(--text)] leading-none">{total}</span>
           <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Files

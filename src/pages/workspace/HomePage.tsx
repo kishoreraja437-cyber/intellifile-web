@@ -72,8 +72,13 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
   const [sweepProgress, setSweepProgress] = useState(0);
 
   useEffect(() => {
+    if (total <= 0) {
+      setSweepProgress(0);
+      return;
+    }
+    setSweepProgress(0);
     let frameId = 0;
-    const duration = 1000;
+    const duration = 1100;
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
@@ -118,24 +123,27 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
             stroke="var(--border)"
             strokeWidth="12"
           />
-          {/* 1. Neon Radiant Bloom Layer */}
-          {total > 0 &&
-            renderedSegments.map((seg) => (
-              <circle
-                key={`${seg.label}-glow`}
-                cx="56"
-                cy="56"
-                r={radius}
-                fill="none"
-                stroke={seg.color}
-                strokeWidth="17"
-                strokeOpacity={0.28}
-                filter="url(#priority-donut-glow)"
-                strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
-                strokeDashoffset={seg.dashOffset}
-                strokeLinecap="butt"
-              />
-            ))}
+          {/* 1. Neon Radiant Bloom Layer (pulsing like Android infiniteTransition) */}
+          {total > 0 && (
+            <g className="animate-pulse">
+              {renderedSegments.map((seg) => (
+                <circle
+                  key={`${seg.label}-glow`}
+                  cx="56"
+                  cy="56"
+                  r={radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="18"
+                  strokeOpacity={0.35}
+                  filter="url(#priority-donut-glow)"
+                  strokeDasharray={`${seg.animatedDash} ${Math.max(circumference - seg.animatedDash, 0)}`}
+                  strokeDashoffset={seg.dashOffset}
+                  strokeLinecap="butt"
+                />
+              ))}
+            </g>
+          )}
           {/* 2. Crisp Solid Segments */}
           {total > 0 &&
             renderedSegments.map((seg) => (

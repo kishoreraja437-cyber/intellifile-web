@@ -26,13 +26,13 @@ export function Card({
   onClick,
 }: CardProps) {
   const interactiveStyles = interactive
-    ? 'cursor-pointer hover:border-[var(--primary)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150'
-    : 'transition-colors duration-150';
+    ? 'cursor-pointer hover:border-[var(--primary)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200'
+    : 'transition-all duration-200';
 
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] ${PADDING_MAP[padding]} ${interactiveStyles} ${className}`}
+      className={`animate-card-enter rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] ${PADDING_MAP[padding]} ${interactiveStyles} ${className}`}
     >
       {children}
     </div>

@@ -206,6 +206,36 @@ body {
   animation: toast-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-card-enter {
+  animation: card-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .animate-drawer-enter {
   animation: drawer-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -214,7 +244,9 @@ body {
   .animate-skeleton,
   .animate-dialog-enter,
   .animate-toast-enter,
-  .animate-drawer-enter {
+  .animate-drawer-enter,
+  .animate-page-enter,
+  .animate-card-enter {
     animation: none !important;
   }
 }

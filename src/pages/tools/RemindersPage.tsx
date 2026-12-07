@@ -78,6 +78,9 @@ export function RemindersPage() {
   const [priority, setPriority] = useState<PriorityKey>('IMPORTANT');
   const [linkedDocId, setLinkedDocId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ReminderItemDto | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -243,9 +246,46 @@ export function RemindersPage() {
     try {
       await reminderService.deleteReminder(Number(id), user.id);
       setReminders((prev) => prev.filter((r) => r.id !== id));
+      setSelectedIds((prev) => prev.filter((sid) => sid !== id));
       showToast({ title: 'Reminder deleted', variant: 'info' });
     } catch {
       showToast({ title: 'Could not delete reminder', variant: 'danger' });
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (!user || selectedIds.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => reminderService.deleteReminder(Number(id), user.id))
+      );
+      const deletedIds = new Set(
+        selectedIds.filter((_, idx) => results[idx].status === 'fulfilled')
+      );
+      if (deletedIds.size > 0) {
+        setReminders((prev) => prev.filter((r) => !deletedIds.has(r.id)));
+        setSelectedIds((prev) => prev.filter((id) => !deletedIds.has(id)));
+        showToast({
+          title: `Deleted ${deletedIds.size} reminder(s)`,
+          variant: 'info',
+        });
+      }
+      if (deletedIds.size < selectedIds.length) {
+        showToast({
+          title: 'Some reminders could not be deleted',
+          variant: 'warning',
+        });
+      }
+    } finally {
+      setBulkDeleting(false);
+      setBulkDeleteOpen(false);
     }
   };
 
@@ -304,9 +344,54 @@ export function RemindersPage() {
           />
         ) : (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+              <label className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[var(--text)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={
+                    filtered.length > 0 &&
+                    filtered.every((item) => selectedIds.includes(item.id))
+                  }
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setSelectedIds(filtered.map((item) => item.id));
+                    } else {
+                      const visibleIds = new Set(filtered.map((item) => item.id));
+                      setSelectedIds((prev) => prev.filter((id) => !visibleIds.has(id)));
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-[var(--border)] accent-[var(--primary)] cursor-pointer"
+                />
+                <span>
+                  {selectedIds.length > 0
+                    ? `${selectedIds.length} selected`
+                    : `Select All (${filtered.length})`}
+                </span>
+              </label>
+
+              {selectedIds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  loading={bulkDeleting}
+                  onClick={() => setBulkDeleteOpen(true)}
+                  leftIcon={<Trash2 className="w-4 h-4" />}
+                >
+                  Delete Selected ({selectedIds.length})
+                </Button>
+              )}
+            </div>
+
             {filtered.map((item) => (
               <Card key={item.id} padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5 min-w-0">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${item.title}`}
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() => toggleSelect(item.id)}
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--primary)] cursor-pointer"
+                  />
                   <button
                     type="button"
                     aria-label={item.completed ? 'Mark incomplete' : 'Mark complete'}
@@ -449,6 +534,16 @@ export function RemindersPage() {
         title="Delete Reminder?"
         message={`Remove reminder "${deleteTarget?.title ?? ''}"?`}
         confirmLabel="Delete"
+        danger
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        title="Delete Selected Reminders?"
+        message={`Remove ${selectedIds.length} selected reminder(s)? This cannot be undone.`}
+        confirmLabel="Delete All Selected"
         danger
       />
     </MainLayout>

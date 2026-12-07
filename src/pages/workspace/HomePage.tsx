@@ -56,15 +56,14 @@ interface PriorityDonutProps {
   low: number;
 }
 
-function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
-  const unassigned = Math.max(total - (high + medium + low), 0);
-  const safeTotal = Math.max(total, 1);
+function PriorityDonutChart({ high, medium, low }: PriorityDonutProps) {
+  const markedTotal = high + medium + low;
+  const safeTotal = Math.max(markedTotal, 1);
 
   const segments = [
     { label: 'High', value: high, color: '#E11D48' },
     { label: 'Medium', value: medium, color: '#D97706' },
     { label: 'Low', value: low, color: '#059669' },
-    { label: 'Unassigned', value: unassigned, color: '#94A3B8' },
   ];
 
   const radius = 44;
@@ -72,7 +71,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
   const [sweepProgress, setSweepProgress] = useState(0);
 
   useEffect(() => {
-    if (total <= 0) {
+    if (markedTotal <= 0) {
       setSweepProgress(0);
       return;
     }
@@ -91,7 +90,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
     };
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [total, high, medium, low]);
+  }, [markedTotal, high, medium, low]);
 
   const renderedSegments = (() => {
     let offsetAcc = 0;
@@ -124,7 +123,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
             strokeWidth="12"
           />
           {/* 1. Neon Radiant Bloom Layer (pulsing like Android infiniteTransition) */}
-          {total > 0 && (
+          {markedTotal > 0 && (
             <g className="animate-pulse">
               {renderedSegments.map((seg) => (
                 <circle
@@ -145,7 +144,7 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
             </g>
           )}
           {/* 2. Crisp Solid Segments */}
-          {total > 0 &&
+          {markedTotal > 0 &&
             renderedSegments.map((seg) => (
               <circle
                 key={seg.label}
@@ -165,16 +164,16 @@ function PriorityDonutChart({ total, high, medium, low }: PriorityDonutProps) {
           className="absolute inset-0 flex flex-col items-center justify-center text-center transition-transform duration-300"
           style={{ transform: `scale(${0.85 + 0.15 * sweepProgress})` }}
         >
-          <span className="text-xl font-bold text-[var(--text)] leading-none">{total}</span>
+          <span className="text-xl font-bold text-[var(--text)] leading-none">{markedTotal}</span>
           <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Files
+            Marked
           </span>
         </div>
       </div>
 
-      <div className="flex-1 w-full grid grid-cols-2 gap-2.5 text-xs">
+      <div className="flex-1 w-full grid grid-cols-1 gap-2.5 text-xs">
         {segments.map((seg) => {
-          const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
+          const pct = markedTotal > 0 ? Math.round((seg.value / markedTotal) * 100) : 0;
           return (
             <div
               key={seg.label}
@@ -534,7 +533,7 @@ export function HomePage() {
             <Card padding="lg" className="space-y-4">
               <SectionHeader
                 title="Priority Distribution"
-                description="Real-time breakdown across High, Medium, Low, and Unassigned files."
+                description="Real-time breakdown across High, Medium, and Low priority files."
                 action={
                   <Link to={ROUTES.FILES}>
                     <Button variant="ghost" size="sm">

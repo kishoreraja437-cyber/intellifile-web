@@ -35,7 +35,14 @@ import { ROUTES } from '../../utilities/navigation';
 
 type PriorityFilter = 'ALL' | PriorityKey;
 type FormatFilter = 'ALL' | 'PDF' | 'DOC' | 'PPT' | 'OTHER';
-type SortOption = 'recent' | 'title' | 'size';
+type SortOption = 'recent' | 'title' | 'size' | 'priority';
+
+function priorityRank(p?: PriorityKey | null): number {
+  if (p === 'IMPORTANT') return 1;
+  if (p === 'NORMAL') return 2;
+  if (p === 'LOW') return 3;
+  return 4;
+}
 
 export function MyFilesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -50,7 +57,7 @@ export function MyFilesPage() {
 
   const [format, setFormat] = useState<FormatFilter>('ALL');
   const [category, setCategory] = useState<string>('ALL');
-  const [sort, setSort] = useState<SortOption>('recent');
+  const [sort, setSort] = useState<SortOption>('priority');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
   const updateQueryParams = (nextPriority: PriorityFilter, nextSearch: string) => {
@@ -79,9 +86,13 @@ export function MyFilesPage() {
         priority,
         format,
         category: category === 'ALL' ? undefined : category,
-        sort,
+        sort: sort === 'priority' ? 'recent' : sort,
       });
-      setDocuments(list);
+      const ordered =
+        sort === 'priority'
+          ? [...list].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
+          : list;
+      setDocuments(ordered);
     } catch (err) {
       showToast({
         title: 'Unable to fetch documents',
@@ -205,7 +216,7 @@ export function MyFilesPage() {
     {
       key: 'priority',
       header: 'Priority',
-      sortValue: (row) => row.priority ?? 'ZZZ',
+      sortValue: (row) => priorityRank(row.priority),
       render: (row) => (
         <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2">
           <PriorityBadge priority={row.priority} />
@@ -425,6 +436,7 @@ export function MyFilesPage() {
                     value={sort}
                     onChange={(e) => setSort(e.target.value as SortOption)}
                     options={[
+                      { value: 'priority', label: 'Priority (High → Low)' },
                       { value: 'recent', label: 'Recent' },
                       { value: 'title', label: 'Title A–Z' },
                       { value: 'size', label: 'Size' },

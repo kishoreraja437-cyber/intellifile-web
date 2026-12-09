@@ -293,11 +293,11 @@ export function RemindersPage() {
     if (tab === 'COMPLETED') return reminders.filter((r) => r.completed);
     if (tab === 'HIGH') return reminders.filter((r) => !r.completed && r.priority === 'IMPORTANT');
     if (tab === 'UPCOMING') return reminders.filter((r) => !r.completed);
-    return reminders;
+    return reminders.filter((r) => !r.completed);
   }, [reminders, tab]);
 
   const tabOptions: TabOption<ReminderTab>[] = [
-    { id: 'ALL', label: 'All', count: reminders.length },
+    { id: 'ALL', label: 'All', count: reminders.filter((r) => !r.completed).length },
     { id: 'UPCOMING', label: 'Active', count: reminders.filter((r) => !r.completed).length },
     {
       id: 'HIGH',

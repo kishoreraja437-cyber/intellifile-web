@@ -20,6 +20,13 @@ import type { DocumentDto, PriorityKey } from '../../types';
 
 type SavedFilter = 'ALL' | 'BOOKMARKED' | PriorityKey;
 
+function priorityRank(p?: PriorityKey | null): number {
+  if (p === 'IMPORTANT') return 1;
+  if (p === 'NORMAL') return 2;
+  if (p === 'LOW') return 3;
+  return 4;
+}
+
 export function SavedPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -104,7 +111,7 @@ export function SavedPage() {
     {
       key: 'priority',
       header: 'Priority',
-      sortValue: (row) => row.priority ?? 'ZZZ',
+      sortValue: (row) => priorityRank(row.priority),
       render: (row) => <PriorityBadge priority={row.priority} />,
     },
     {

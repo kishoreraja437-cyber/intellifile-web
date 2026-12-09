@@ -198,6 +198,13 @@ function PriorityDonutChart({ high, medium, low }: PriorityDonutProps) {
  * Standard User Web Dashboard integrating live document statistics, priority & format charts,
  * recent documents with inline actions, upcoming reminders, and recent AI conversations.
  */
+function priorityRank(p?: string | null): number {
+  if (p === 'IMPORTANT') return 1;
+  if (p === 'NORMAL') return 2;
+  if (p === 'LOW') return 3;
+  return 4;
+}
+
 export function HomePage() {
   const { user } = useAuthStore();
   const { showToast } = useToast();
@@ -346,7 +353,7 @@ export function HomePage() {
     {
       key: 'priority',
       header: 'Priority',
-      sortValue: (row) => row.priority ?? 'ZZZ',
+      sortValue: (row) => priorityRank(row.priority),
       render: (row) => <PriorityBadge priority={row.priority} />,
     },
     {

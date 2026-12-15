@@ -112,6 +112,13 @@ export interface AiRelatedFileDto {
   priority?: PriorityKey | null;
   file_url?: string | null;
   snippet?: string;
+  source?: string;
+  page?: number | null;
+  paragraph_num?: number | null;
+  line_start?: number | null;
+  line_end?: number | null;
+  section_heading?: string | null;
+  sheet_name?: string | null;
 }
 
 export interface AiConversationDto {

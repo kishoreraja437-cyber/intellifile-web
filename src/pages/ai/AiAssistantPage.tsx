@@ -390,31 +390,131 @@ export function AiAssistantPage() {
                     )}
 
                     {msg.files && msg.files.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-[85%] w-full">
-                        {msg.files.map((file) => (
-                          <Link
-                            key={file.id}
-                            to={`/files/${file.id}`}
-                            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 flex items-center gap-2.5 hover:border-[var(--primary)] transition-colors"
-                          >
-                            {file.format ? (
-                              <FileFormatBadge format={file.format} compact />
-                            ) : (
-                              <FileText className="w-4 h-4 text-[var(--primary)]" />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-[var(--text)] truncate">
-                                {file.title}
-                              </p>
-                              <div className="mt-0.5 flex items-center gap-1.5">
-                                <span className="text-[11px] text-[var(--text-muted)]">
-                                  {file.size || 'Document'}
-                                </span>
-                                {file.priority && <PriorityBadge priority={file.priority} />}
+                      <div className="flex flex-col gap-3 max-w-[92%] w-full">
+                        {msg.files.map((file, fIdx) => {
+                          const hasPage = typeof file.page === 'number' && file.page > 0;
+                          const hasPara = typeof file.paragraph_num === 'number' && file.paragraph_num > 0;
+                          const hasLines = typeof file.line_start === 'number' && file.line_start > 0;
+                          const lineLabel = hasLines
+                            ? file.line_end && file.line_end > file.line_start!
+                              ? `Lines ${file.line_start}–${file.line_end}`
+                              : `Line ${file.line_start}`
+                            : 'Not Available';
+                          const cleanSnippet = (file.snippet || '')
+                            .replace(/---\s*Page\s*\d+\s*---/gi, '')
+                            .trim();
+                          const targetUrl =
+                            file.format?.toUpperCase() === 'PDF' && file.file_url && hasPage
+                              ? `${file.file_url}#page=${file.page}`
+                              : null;
+
+                          return (
+                            <div
+                              key={`${file.id}-${fIdx}`}
+                              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm flex flex-col gap-3"
+                            >
+                              <div className="flex items-center gap-3">
+                                {file.format ? (
+                                  <FileFormatBadge format={file.format} compact />
+                                ) : (
+                                  <FileText className="w-5 h-5 text-[var(--primary)] shrink-0" />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-semibold text-[var(--text)] truncate">
+                                    {file.title}
+                                  </p>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                                    <span>{file.source || 'IntelliSpace'}</span>
+                                    <span>·</span>
+                                    <span>{file.format || 'Document'}</span>
+                                    {file.size && (
+                                      <>
+                                        <span>·</span>
+                                        <span>{file.size}</span>
+                                      </>
+                                    )}
+                                    {file.priority && <PriorityBadge priority={file.priority} />}
+                                  </div>
+                                </div>
+                                <Link
+                                  to={`/files/${file.id}`}
+                                  className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors"
+                                >
+                                  Open
+                                </Link>
+                              </div>
+
+                              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 flex flex-col gap-2.5">
+                                <p className="text-xs font-semibold text-[var(--primary)]">
+                                  Retrieved Source Location
+                                </p>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2">
+                                    <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                                      Page Number
+                                    </p>
+                                    <p className="text-xs font-semibold text-[var(--text)] mt-0.5">
+                                      {hasPage ? `Page ${file.page}` : 'Not Available'}
+                                    </p>
+                                  </div>
+                                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2">
+                                    <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                                      Paragraph
+                                    </p>
+                                    <p className="text-xs font-semibold text-[var(--text)] mt-0.5">
+                                      {hasPara ? `Paragraph ${file.paragraph_num}` : 'Not Available'}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2">
+                                  <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                                    Line Reference
+                                  </p>
+                                  <p className="text-xs font-semibold text-[var(--text)] mt-0.5">
+                                    {lineLabel}
+                                  </p>
+                                </div>
+                                {file.section_heading && (
+                                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2">
+                                    <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                                      Section
+                                    </p>
+                                    <p className="text-xs font-semibold text-[var(--text)] mt-0.5 truncate">
+                                      {file.section_heading}
+                                    </p>
+                                  </div>
+                                )}
+                                {cleanSnippet && (
+                                  <div className="pt-0.5">
+                                    <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)] mb-1">
+                                      Matching Content
+                                    </p>
+                                    <p className="text-xs text-[var(--text)] leading-relaxed whitespace-pre-wrap break-words line-clamp-4">
+                                      “{cleanSnippet}”
+                                    </p>
+                                  </div>
+                                )}
+                                {targetUrl ? (
+                                  <a
+                                    href={targetUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-0.5 w-full inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+                                  >
+                                    {`Open at Page ${file.page}`}
+                                  </a>
+                                ) : (
+                                  <Link
+                                    to={`/files/${file.id}`}
+                                    className="mt-0.5 w-full inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+                                  >
+                                    {hasPage ? `Open at Page ${file.page}` : 'Open Document'}
+                                  </Link>
+                                )}
                               </div>
                             </div>
-                          </Link>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

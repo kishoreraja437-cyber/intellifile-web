@@ -1,6 +1,12 @@
-node_modules
-dist
-dist-ssr
-*.local
+node_modules/
+dist/
+reports/
 .env
+.env.*
 !.env.example
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

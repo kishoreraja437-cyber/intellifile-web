@@ -1,0 +1,48 @@
+name: IntelliFile Web QA
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  web-build-and-selenium:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Production Vite build
+        run: npm run build
+
+      - name: Install Selenium WebDriver & run E2E tests
+        continue-on-error: true
+        run: |
+          npm install --no-save selenium-webdriver
+          nohup npx vite preview --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          sleep 4
+          WEB_BASE_URL=http://localhost:5173 node tests/selenium/web.test.js
+
+      - name: Upload Web Build & Selenium Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intellifile-web-qa-artifacts
+          if-no-files-found: warn
+          path: |
+            dist/
+            reports/
